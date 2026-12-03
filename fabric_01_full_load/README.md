@@ -1,7 +1,7 @@
 # Observatorio Cripto · Pipeline medallion
 
 Notebooks del caso CoinGecko: top 100 de criptomonedas en USD → Bronze → Silver → Gold en estrella
-para Power BI Direct Lake. Siguen un esquema estándar que puedo reutilizar en otros proyectos, grandes o pequeños.
+para Power BI Direct Lake. Siguen un esquema estándar que se puede reutilizar en otros proyectos, grandes o pequeños.
 
 ## 1. Qué hay en esta carpeta
 
@@ -15,7 +15,7 @@ para Power BI Direct Lake. Siguen un esquema estándar que puedo reutilizar en o
 
 ## 2. Cómo se coordinan las capas (la idea central)
 
-Reparto el trabajo así, que es el patrón estándar en Fabric:
+El trabajo se reparte así, que es el patrón estándar en Fabric:
 
 | Responsabilidad | Quién la hace |
 |---|---|
@@ -80,7 +80,7 @@ SELECT batch_id, filas_rechazadas, detalle_json FROM control.log_cargas
 WHERE capa = 'silver' AND estado = 'BLOQUEADO';
 ```
 
-Los errores técnicos (la API cae, se corta la sesión...) no se registran en la tabla: los veo en el **Monitor**
+Los errores técnicos (la API cae, se corta la sesión...) no se registran en la tabla: se consultan en el **Monitor**
 de Fabric, que es la herramienta estándar para eso. La tabla registra lo que terminó (`OK`) y los bloqueos de calidad.
 
 ## 4. Puesta en marcha paso a paso
@@ -97,8 +97,8 @@ de Fabric, que es la herramienta estándar para eso. La tabla registra lo que te
 ## 5. Crear el pipeline en Fabric
 
 Lo más fiable es armarlo desde la interfaz (son 5 actividades). El archivo `PL_CoinGecko_Medallion.json`
-sirve como referencia para comparar: puedo abrir la vista de código JSON del pipeline (`{}`) y revisar que coincida.
-Tengo que reemplazar `<ID_WORKSPACE>` y los `<ID_NB0x...>` por los de mi workspace (el ID aparece en la URL de cada notebook).
+sirve como referencia para comparar: se puede abrir la vista de código JSON del pipeline (`{}`) y revisar que coincida.
+Hay que reemplazar `<ID_WORKSPACE>` y los `<ID_NB0x...>` por los del workspace propio (el ID aparece en la URL de cada notebook).
 
 **Parámetros del pipeline**
 - `top_n` (int, 100)
@@ -112,7 +112,7 @@ Tengo que reemplazar `<ID_WORKSPACE>` y los `<ID_NB0x...>` por los de mi workspa
 1. **Set variable** · "Generar batch_id"
    - Variable: `batch_id`
    - Valor: `@concat(formatDateTime(utcNow(), 'yyyyMMddTHHmmssZ'), '_', substring(replace(pipeline().RunId, '-', ''), 0, 8))`
-   - Lo genero **una sola vez** aquí. Si pusiera `utcNow()` en cada notebook, cada una tendría un valor distinto.
+   - Se genera **una sola vez** aquí. Si se usara `utcNow()` en cada notebook, cada una tendría un valor distinto.
 
 2. **Notebook** · "NB01 Bronze" (al terminar OK la anterior)
    - Notebook: `NB01_CoinGecko_Bronze`
@@ -127,16 +127,16 @@ Tengo que reemplazar `<ID_WORKSPACE>` y los `<ID_NB0x...>` por los de mi workspa
    - Parámetro base: `batch_id` = `@variables('batch_id')`
 
 5. **Semantic model refresh** · "Refrescar modelo" (al terminar OK Gold)
-   - Conexión: crearla con mi cuenta.
+   - Conexión: se crea con la cuenta de quien ejecuta el pipeline.
    - Workspace: el del caso. Modelo semántico: `SM01_ObservatorioCripto`.
    - Esperar a que termine: **sí**.
    - Así el refresco no necesita código ni tokens dentro de las notebooks.
 
 6. *(Opcional)* **Office 365 Outlook** · "Avisar fallo", conectada con la flecha roja (*On fail*) desde las actividades
-   que quiera vigilar. En el cuerpo puedo usar `@variables('batch_id')` y `@pipeline().RunId`.
+   que se quieran vigilar. En el cuerpo se puede usar `@variables('batch_id')` y `@pipeline().RunId`.
 
 > Nota Direct Lake: si en el modelo semántico está activada la opción de mantener los datos actualizados
-> automáticamente, Power BI detecta las tablas nuevas solo. Aun así dejo la actividad de refresco para que
+> automáticamente, Power BI detecta las tablas nuevas solo. Aun así se mantiene la actividad de refresco para que
 > el pipeline confirme que el modelo terminó de actualizarse después de Gold.
 
 ## 6. Ejecutar un *replay*
@@ -147,16 +147,16 @@ Se crea un lote nuevo (con su propio `batch_id`) que conserva la hora de extracc
 
 ## 7. Cómo escala este esquema
 
-**Proyecto más pequeño:** puedo juntar las tres capas en una notebook, pero mantengo las mismas ideas:
+**Proyecto más pequeño:** se pueden juntar las tres capas en una notebook, manteniendo las mismas ideas:
 guardar el original, parámetro `batch_id`, columnas de auditoría, validar antes de publicar.
 
 **Proyecto más grande:**
-- Paso `registrar_log` y las funciones comunes a una notebook de utilidades (`%run`) o a una librería del *Environment*.
-- Hago el pipeline **dirigido por metadatos**: una tabla de configuración con fuentes/tablas y un *ForEach* que ejecuta las mismas notebooks para cada una.
-- Particiono Bronze por fecha si crece mucho y paso Silver/Gold de `overwrite` a cargas incrementales con `MERGE`.
-- Separo entornos (desarrollo/producción) con *Deployment pipelines* y Git.
+- `registrar_log` y las funciones comunes pasan a una notebook de utilidades (`%run`) o a una librería del *Environment*.
+- El pipeline pasa a ser **dirigido por metadatos**: una tabla de configuración con fuentes/tablas y un *ForEach* que ejecuta las mismas notebooks para cada una.
+- Bronze se particiona por fecha si crece mucho, y Silver/Gold pasan de `overwrite` a cargas incrementales con `MERGE`.
+- Se separan entornos (desarrollo/producción) con *Deployment pipelines* y Git.
 - Las reglas de calidad pueden vivir en una tabla de configuración en vez de en el código.
 
 ## 8. Mejoras posibles (no necesarias para el caso)
 
-- En `bronze.mercado_raw` las horas se guardan como texto tal como llegan; podría guardarlas como `timestamp`.
+- En `bronze.mercado_raw` las horas se guardan como texto tal como llegan; podrían guardarse como `timestamp`.
