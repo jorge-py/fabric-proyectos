@@ -1,0 +1,68 @@
+{
+  "name": "PL_CoinGecko_Medallion",
+  "properties": {
+    "description": "Orquesta Bronze -> Silver -> Gold con un mismo batch_id y refresca el modelo semántico. Referencia: reemplazar los <...> por los IDs de mi workspace.",
+    "parameters": {
+      "top_n": { "type": "int", "defaultValue": 100 },
+      "replay_path": { "type": "string", "defaultValue": "" }
+    },
+    "variables": {
+      "batch_id": { "type": "String" }
+    },
+    "activities": [
+      {
+        "name": "Generar batch_id",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "typeProperties": {
+          "variableName": "batch_id",
+          "value": {
+            "value": "@concat(formatDateTime(utcNow(), 'yyyyMMddTHHmmssZ'), '_', substring(replace(pipeline().RunId, '-', ''), 0, 8))",
+            "type": "Expression"
+          }
+        }
+      },
+      {
+        "name": "NB01 Bronze",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "Generar batch_id", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:30:00", "retry": 1, "retryIntervalInSeconds": 60, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "notebookId": "<ID_NB01_CoinGecko_Bronze>",
+          "workspaceId": "<ID_WORKSPACE>",
+          "parameters": {
+            "batch_id": { "value": { "value": "@variables('batch_id')", "type": "Expression" }, "type": "string" },
+            "top_n": { "value": { "value": "@pipeline().parameters.top_n", "type": "Expression" }, "type": "int" },
+            "replay_path": { "value": { "value": "@pipeline().parameters.replay_path", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "NB02 Silver",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "NB01 Bronze", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:30:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "notebookId": "<ID_NB02_CoinGecko_Silver>",
+          "workspaceId": "<ID_WORKSPACE>",
+          "parameters": {
+            "batch_id": { "value": { "value": "@variables('batch_id')", "type": "Expression" }, "type": "string" }
+          }
+        }
+      },
+      {
+        "name": "NB03 Gold",
+        "type": "TridentNotebook",
+        "dependsOn": [ { "activity": "NB02 Silver", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.00:30:00", "retry": 0, "retryIntervalInSeconds": 30, "secureOutput": false, "secureInput": false },
+        "typeProperties": {
+          "notebookId": "<ID_NB03_CoinGecko_Gold>",
+          "workspaceId": "<ID_WORKSPACE>",
+          "parameters": {
+            "batch_id": { "value": { "value": "@variables('batch_id')", "type": "Expression" }, "type": "string" }
+          }
+        }
+      }
+    ]
+  }
+}
