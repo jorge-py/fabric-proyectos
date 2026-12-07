@@ -3,6 +3,8 @@
 Notebooks del caso CoinGecko: top 100 de criptomonedas en USD → Bronze → Silver → Gold en estrella
 para Power BI Direct Lake. Siguen un esquema estándar que se puede reutilizar en otros proyectos, grandes o pequeños.
 
+Repo base Original: https://github.com/vicente2121/DATADAYS_DP600.git
+
 ## 1. Qué hay en esta carpeta
 
 | Archivo | Para qué sirve |
