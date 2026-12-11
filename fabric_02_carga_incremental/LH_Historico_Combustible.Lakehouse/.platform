@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Lakehouse",
+    "displayName": "LH_Historico_Combustible"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "521bb2eb-8c03-ad15-4b87-bb84e95ecb9b"
+  }
+}
