@@ -1,0 +1,85 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "RestSource",
+            "requestMethod": "GET",
+            "paginationRules": {
+              "supportRFC5988": "true"
+            },
+            "httpRequestTimeout": "00:01:40",
+            "requestInterval": "00.00:00:00.010",
+            "datasetSettings": {
+              "type": "RestResource",
+              "typeProperties": {
+                "relativeUrl": "v2/petroleum/pri/gnd/data/?api_key=@{pipeline().parameters.eia_api_key}&frequency=weekly&data[0]=value&facets[series][]=EMM_EPMR_PTE_NUS_DPG&facets[series][]=EMD_EPD2D_PTE_NUS_DPG&start=2024-01-01&length=5000"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "318689a8-231d-4ddf-b329-157448e4d4f2"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "JsonSink",
+            "formatSettings": {
+              "type": "JsonWriteSettings"
+            },
+            "storeSettings": {
+              "type": "LakehouseWriteSettings"
+            },
+            "datasetSettings": {
+              "type": "Json",
+              "typeProperties": {
+                "location": {
+                  "type": "LakehouseLocation",
+                  "folderPath": {
+                    "value": "bronze/eia/@{formatDateTime(utcnow(),'yyyy/MM/dd')}",
+                    "type": "Expression"
+                  },
+                  "fileName": {
+                    "value": "precios_@{pipeline().RunId}.json",
+                    "type": "Expression"
+                  }
+                }
+              },
+              "schema": {},
+              "linkedService": {
+                "name": "LH_Historico_Combustible",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "521bb2eb-8c03-ad15-4b87-bb84e95ecb9b",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Files"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 30,
+          "secureInput": true,
+          "secureOutput": true
+        },
+        "name": "Copiar_EIA_Bronze",
+        "dependsOn": []
+      }
+    ],
+    "parameters": {
+      "eia_api_key": {
+        "type": "string"
+      }
+    }
+  }
+}
